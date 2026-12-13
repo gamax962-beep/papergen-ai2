@@ -70,3 +70,7 @@ supabase/
     index.ts
     README.md
 ```
+
+
+## Sinhala setup guide
+See [SUPABASE_SETUP_SI.md](./SUPABASE_SETUP_SI.md) for the complete Sinhala instructions to configure GitHub Actions secrets, deploy the Supabase Edge Function, and rebuild the Android APK.
