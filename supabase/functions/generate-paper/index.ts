@@ -26,17 +26,23 @@ serve(async (req) => {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!apiKey) return json({ error: "The AI service is not configured yet. Ask the app administrator to set GEMINI_API_KEY." }, 503);
-  if (!supabaseUrl || !supabaseAnonKey) return json({ error: "The database service is not configured." }, 503);
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) return json({ error: "The database service is not configured." }, 503);
 
   try {
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false }
     });
-    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const { data: authData, error: authError } = await authClient.auth.getUser();
     if (authError || !authData.user) return json({ error: "Your session has expired. Reopen the app and try again." }, 401);
     const userId = authData.user.id;
+    // Service-role access is server-only and is used after verifying the caller's JWT.
+    // The user id is always taken from the verified JWT, never from the request body.
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
 
     const body = await req.json();
     const fileBase64 = body?.fileBase64;
@@ -58,7 +64,7 @@ serve(async (req) => {
     const instructions = boundedText(body.instructions, 1200);
 
     const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count: recentCount, error: quotaError } = await supabase
+    const { count: recentCount, error: quotaError } = await admin
       .from("paper_generations").select("id", { count: "exact", head: true })
       .eq("user_id", userId).gte("created_at", hourAgo);
     if (quotaError) return json({ error: "Could not check your usage limit. Please try again shortly." }, 503);
@@ -103,19 +109,11 @@ serve(async (req) => {
       .map((part: { text?: string }) => part.text || "").join("\n").trim();
     if (!paper) return json({ error: "The AI returned an empty response. Try a clearer or shorter PDF." }, 502);
 
-    const { data: saved, error: saveError } = await supabase.from("paper_generations").insert({
-      user_id: userId,
-      title: subject || topic || fileName,
-      grade,
-      subject: subject || null,
-      language,
-      paper_type: paperType,
-      question_count: questionCount,
-      difficulty,
-      duration_minutes: durationMinutes,
-      total_marks: totalMarks,
-      include_answers: includeAnswers,
-      paper_text: paper
+    const { data: saved, error: saveError } = await admin.from("paper_generations").insert({
+      user_id: userId, title: subject || topic || fileName, grade, subject: subject || null,
+      language, paper_type: paperType, question_count: questionCount, difficulty,
+      duration_minutes: durationMinutes, total_marks: totalMarks,
+      include_answers: includeAnswers, paper_text: paper
     }).select("id,created_at").single();
     if (saveError) return json({ error: "The paper was generated but could not be saved to your history. Please try again." }, 503);
     return json({ paper, generationId: saved.id, createdAt: saved.created_at, model: "gemini-2.5-flash", fileName });
