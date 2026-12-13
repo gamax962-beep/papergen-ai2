@@ -1,0 +1,2 @@
+[functions.generate-paper]
+verify_jwt = true
