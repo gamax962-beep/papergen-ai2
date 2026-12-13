@@ -6,7 +6,8 @@ PaperGen AI is an Expo mobile app for turning school lesson PDFs into practice/m
 - Select a PDF lesson from an Android/iOS device.
 - Choose Sinhala, English, or Tamil.
 - Generate mixed, MCQ, short-answer, or structured papers.
-- Set the question count and optional topic/instructions.
+- Set the question count, difficulty (Easy, Medium, Hard, Advanced, or Mixed), exam duration, total marks, and optional topic/instructions.
+- Optionally include or omit the answer guide.
 - Generate an answer guide and export/share the paper as PDF.
 - Keep the Gemini API key safely on the server in a Supabase Edge Function.
 
@@ -35,7 +36,7 @@ Add your Supabase project URL and anon key to `.env`. Never put the Gemini API k
 4. Set the server-side secret: `supabase secrets set OPENAI_API_KEY=YOUR_OPENAI_API_KEY`.
 5. Deploy the function: `supabase functions deploy generate-paper`.
 
-The app calls the `generate-paper` function. It uploads the selected PDF to OpenAI, requests a paper grounded in the PDF, and deletes the temporary OpenAI file on a best-effort basis.
+The app calls the `generate-paper` function. Advanced settings are sent to the function and included in the AI prompt. It uploads the selected PDF to OpenAI, requests a paper grounded in the PDF, and deletes the temporary OpenAI file on a best-effort basis.
 
 ## Build an Android APK
 Install EAS CLI and sign in:
