@@ -18,6 +18,7 @@ const supabase = supabaseUrl && supabaseAnonKey
 
 type PaperLanguage = "Sinhala" | "English" | "Tamil";
 type PaperType = "Mixed" | "MCQ" | "Short answers" | "Structured";
+type Difficulty = "Easy" | "Medium" | "Hard" | "Advanced" | "Mixed";
 
 export default function App() {
   const [file, setFile] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
@@ -26,6 +27,10 @@ export default function App() {
   const [language, setLanguage] = useState<PaperLanguage>("Sinhala");
   const [paperType, setPaperType] = useState<PaperType>("Mixed");
   const [questionCount, setQuestionCount] = useState("20");
+  const [difficulty, setDifficulty] = useState<Difficulty>("Mixed");
+  const [duration, setDuration] = useState("60");
+  const [totalMarks, setTotalMarks] = useState("100");
+  const [includeAnswers, setIncludeAnswers] = useState(true);
   const [paper, setPaper] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -72,6 +77,10 @@ export default function App() {
           language,
           paperType,
           questionCount: count,
+          difficulty,
+          durationMinutes: Math.max(5, Math.min(300, Number.parseInt(duration, 10) || 60)),
+          totalMarks: Math.max(1, Math.min(500, Number.parseInt(totalMarks, 10) || 100)),
+          includeAnswers,
           topic: topic.trim(),
           instructions: instructions.trim()
         }
@@ -153,6 +162,29 @@ export default function App() {
         <Text style={styles.label}>Number of questions (1–100)</Text>
         <TextInput value={questionCount} onChangeText={setQuestionCount} keyboardType="number-pad" style={styles.input} placeholder="20" placeholderTextColor="#9AA3B2" />
 
+        <Text style={styles.label}>Difficulty level</Text>
+        <View style={styles.optionRow}>
+          {(["Easy", "Medium", "Hard", "Advanced", "Mixed"] as Difficulty[]).map(value => (
+            <TouchableOpacity key={value} onPress={() => setDifficulty(value)} style={[styles.chip, difficulty === value && styles.chipActive]}>
+              <Text style={[styles.chipText, difficulty === value && styles.chipTextActive]}>{value}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={styles.fieldRow}>
+          <View style={styles.fieldHalf}>
+            <Text style={styles.label}>Exam duration (minutes)</Text>
+            <TextInput value={duration} onChangeText={setDuration} keyboardType="number-pad" style={styles.input} placeholder="60" placeholderTextColor="#9AA3B2" />
+          </View>
+          <View style={styles.fieldHalf}>
+            <Text style={styles.label}>Total marks</Text>
+            <TextInput value={totalMarks} onChangeText={setTotalMarks} keyboardType="number-pad" style={styles.input} placeholder="100" placeholderTextColor="#9AA3B2" />
+          </View>
+        </View>
+        <TouchableOpacity onPress={() => setIncludeAnswers(value => !value)} style={styles.answerToggle}>
+          <Text style={styles.answerToggleText}>{includeAnswers ? "☑" : "□"}  Include separate answer guide and marking scheme</Text>
+        </TouchableOpacity>
+
         <Text style={styles.label}>Lesson / topic (optional)</Text>
         <TextInput value={topic} onChangeText={setTopic} style={styles.input} placeholder="e.g. Grade 8 Science – Electricity" placeholderTextColor="#9AA3B2" />
 
@@ -204,6 +236,10 @@ const styles = StyleSheet.create({
   chipText: { color: "#475467", fontSize: 12, fontWeight: "600" },
   chipTextActive: { color: "#3730A3" },
   input: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D0D5DD", borderRadius: 12, padding: 13, color: "#101828", fontSize: 14, marginBottom: 14 },
+  fieldRow: { flexDirection: "row", gap: 10 },
+  fieldHalf: { flex: 1 },
+  answerToggle: { backgroundColor: "#EEF2FF", borderRadius: 12, padding: 13, marginBottom: 14 },
+  answerToggleText: { color: "#3730A3", fontSize: 12, fontWeight: "700" },
   multiline: { minHeight: 82, textAlignVertical: "top" },
   primaryButton: { backgroundColor: "#4F46E5", borderRadius: 14, padding: 16, alignItems: "center", marginTop: 7 },
   buttonDisabled: { opacity: 0.55 },
