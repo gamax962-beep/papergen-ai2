@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "PaperGen AI",
+    "slug": "papergen-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.papergenai.mobile"
+    },
+    "android": {
+      "package": "com.papergenai.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#101827"
+      }
+    },
+    "plugins": [
+      "expo-document-picker",
+      "expo-file-system"
+    ]
+  }
+}
