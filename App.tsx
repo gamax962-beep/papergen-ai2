@@ -1,6 +1,7 @@
+import "react-native-url-polyfill/auto";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Alert, SafeAreaView, ScrollView, StyleSheet,
+  ActivityIndicator, Alert, AppState, SafeAreaView, ScrollView, StyleSheet,
   Text, TextInput, TouchableOpacity, View
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
@@ -9,10 +10,13 @@ import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { StatusBar } from "expo-status-bar";
 import { createClient } from "@supabase/supabase-js";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false }
+}) : null;
 
 type PaperLanguage = "Sinhala" | "English" | "Tamil";
 type PaperType = "Mixed" | "MCQ" | "Short answers" | "Structured";
@@ -118,6 +122,16 @@ export default function App() {
   const [backendReady, setBackendReady] = useState(false);
   const [backendError, setBackendError] = useState("");
   const t = translations[language];
+
+  useEffect(() => {
+    if (!supabase) return;
+    if (AppState.currentState === "active") supabase.auth.startAutoRefresh();
+    const subscription = AppState.addEventListener("change", state => {
+      if (state === "active") supabase.auth.startAutoRefresh();
+      else supabase.auth.stopAutoRefresh();
+    });
+    return () => { subscription.remove(); supabase.auth.stopAutoRefresh(); };
+  }, []);
 
   useEffect(() => {
     let active = true;
