@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
     paths:
       - "App.tsx"
       - "app.json"
@@ -27,13 +27,6 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Verify Supabase app configuration
-        run: |
-          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
-            echo "::error::Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in GitHub repository Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -47,6 +40,16 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Verify Supabase app configuration
+        run: |
+          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in GitHub repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
