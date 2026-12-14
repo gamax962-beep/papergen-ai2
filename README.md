@@ -1,76 +1,35 @@
 # PaperGen AI
 
-PaperGen AI is an Expo mobile app for turning school lesson PDFs into practice/model papers in Sinhala, English, or Tamil.
+PaperGen turns a lesson PDF into an editable model paper and a separate teacher answer guide. This workspace is built with Next.js App Router, PostgreSQL, Drizzle ORM, and a responsive installable PWA interface.
 
-## Included features
-- Select a PDF lesson from an Android/iOS device.
-- Choose Sinhala, English, or Tamil.
-- Generate mixed, MCQ, short-answer, or structured papers.
-- Set the question count and optional topic/instructions.
-- Generate an answer guide and export/share the paper as PDF.
-- Keep the Gemini API key safely on the server in a Supabase Edge Function.
+## Features
 
-## Technology
-- Expo SDK 54, React Native, TypeScript
-- Supabase Edge Functions
-- Google Gemini API with PDF input
+- PDF upload with server-side text extraction (up to 15 MB).
+- Question count, format, difficulty, grade, subject, language, Bloom-style learning focus, topic focus, and extra instructions.
+- Mixed, multiple-choice, short-answer, structured, and true/false question formats.
+- Optional answer guide, editable question wording, saved paper library, and delete/update operations.
+- Print / Save as PDF actions that use the browser print engine for Sinhala, Tamil, and English glyph support.
+- Installable PWA manifest and Android-sized icons. On Android, use Chrome's **Install app** / **Add to Home screen** action.
+- Generated papers, settings, questions, and short source excerpts are stored in PostgreSQL. The original PDF and full extracted lesson text are not stored.
 
-## Run the mobile app
-Install Node.js LTS, then run:
+## Local setup
 
-```bash
-npm install
-cp .env.example .env
-npx expo start
-```
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` for your PostgreSQL instance.
+2. Install dependencies with `npm install`.
+3. Apply the Drizzle schema with `npx drizzle-kit push`.
+4. Run `npm run dev` and open `http://localhost:3000`.
 
-On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
+The database schema is in `src/db/schema.ts`. AI generation is optional: set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) or `OPENAI_API_KEY` on the server. API keys are never sent to the browser. When no key is configured or an AI provider is unavailable, PaperGen makes a lesson-grounded local draft and clearly identifies it as a draft. Scanned/image-only PDFs need OCR before upload.
 
-Add your Supabase project URL and anon key to `.env`. Never put the Gemini API key in the mobile app.
+## API routes
 
-## Configure Supabase and AI generation
-1. Create a project at https://supabase.com.
-2. Install the Supabase CLI and sign in.
-3. Link the project: `supabase link --project-ref YOUR_PROJECT_REF`.
-4. Set the server-side secret: `supabase secrets set OPENAI_API_KEY=YOUR_OPENAI_API_KEY`.
-5. Deploy the function: `supabase functions deploy generate-paper`.
+- `POST /api/generate` — accepts multipart `file` and JSON `config`, extracts the PDF text, generates questions, and stores the paper.
+- `GET /api/papers` — returns the latest 30 saved paper summaries.
+- `GET /api/papers/:id` — loads a complete paper and answer guide.
+- `PUT /api/papers/:id` — saves edited title/questions.
+- `DELETE /api/papers/:id` — removes a saved paper.
+- `GET /api/health` — checks the PostgreSQL connection.
 
-The app calls the `generate-paper` function. It uploads the selected PDF to OpenAI, requests a paper grounded in the PDF, and deletes the temporary OpenAI file on a best-effort basis.
+## Android app packaging
 
-## Build an Android APK
-Install EAS CLI and sign in:
-
-```bash
-npm install -g eas-cli
-eas login
-eas build:configure
-eas build --platform android --profile preview
-```
-
-The `preview` profile is configured to produce an installable APK. For a store release, use the production profile and complete Google Play setup.
-
-## Important notes
-- AI generation requires a configured Supabase project, deployed Edge Function, and an available Gemini API account.
-- The function rejects oversized PDF requests; use a reasonably small PDF.
-- User accounts and cloud paper history are not included in this initial scaffold.
-- Generated questions are for practice. Review the answer guide before formal use.
-- Do not upload documents containing sensitive personal information unless you have permission.
-
-## Project structure
-```
-App.tsx
-app.json
-package.json
-tsconfig.json
-.env.example
-eas.json
-supabase/
-  config.toml
-  functions/generate-paper/
-    index.ts
-    README.md
-```
-
-
-## Sinhala setup guide
-See [SUPABASE_SETUP_SI.md](./SUPABASE_SETUP_SI.md) for the complete Sinhala instructions to configure GitHub Actions secrets, deploy the Supabase Edge Function, and rebuild the Android APK.
+The project is delivered as an installable web app. A native, signed `.apk` is **not** included: this build environment has no Android SDK, Java, Gradle, app-signing key, or EAS build credentials. After deploying this app over HTTPS, Android users can install it from Chrome's browser menu; that produces a home-screen app without a separate APK download. A distributable native APK requires an Android wrapper/build pipeline and signing credentials.
